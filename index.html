@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Note - Ad-free § Free Fast</title>
+<style>
+body,html {margin:0; padding:0; font-family: Arial, sans-serif; transition: background 0.3s, color 0.3s;}
+body.dark {background:#121212; color:#e0e0e0;}
+#loadingOverlay {position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(-45deg,#ff9a9e,#fad0c4,#a18cd1,#fbc2eb);background-size:400% 400%;animation: gradientBG 20s ease infinite;display:flex;justify-content:center;align-items:center;flex-direction:column;z-index:9999;}
+@keyframes gradientBG {0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}
+#progressContainer {width:80%;max-width:300px;background:#ddd;border-radius:20px;overflow:hidden;margin-top:20px;}
+#progressBar {width:0%;height:25px;background:#4CAF50;border-radius:20px;text-align:center;color:white;font-weight:bold;line-height:25px;}
+#madeBy {margin-top:15px;color:white;font-weight:bold;font-size:1.2em;text-shadow:0 2px 5px rgba(0,0,0,0.3);}
+#mainContent {display:none;}
+header {background: rgba(76,175,80,0.85); color:white; text-align:center; padding:15px; font-size:1.5em; font-weight:bold; box-shadow:0 4px 6px rgba(0,0,0,0.2);}
+.container {max-width:600px; margin:10px auto; padding:15px; background:rgba(255,255,255,0.95); border-radius:10px; box-shadow:0 4px 20px rgba(0,0,0,0.2);}
+body.dark .container {background:rgba(30,30,30,0.95);}
+input, textarea {width:100%; padding:10px; margin-bottom:10px; border-radius:5px; border:1px solid #ddd; font-size:1em; box-sizing:border-box;}
+body.dark input, body.dark textarea {background:#222; color:#e0e0e0; border:1px solid #555;}
+button {padding:10px 15px; background:#4CAF50; color:white; border:none; border-radius:5px; cursor:pointer; transition:0.3s; font-weight:bold;}
+button:hover {background:#45a049;}
+.note {border:1px solid #ddd; padding:15px; margin-bottom:15px; border-radius:10px; background:#f1f1f1; position:relative; transition: transform 0.2s, box-shadow 0.2s;}
+body.dark .note {background:#222; border:1px solid #555;}
+.note h4 {margin:0 0 10px 0; color:#4CAF50; font-size:1em;}
+.note-content {display:none; padding-top:10px; font-size:0.9em; line-height:1.4em; position:relative;}
+.password-input {margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;}
+.password-input input {flex:1; min-width:100px;}
+.note-actions {margin-top:10px; display:flex; gap:10px;}
+.note-actions button {background:#f44336;} 
+.note-actions button.close {background:#777;} 
+.add-button {display:block; margin:10px auto 20px auto; font-size:1.2em; width:100%;}
+#toast {visibility:hidden; min-width:250px; margin-left:-125px; background-color:#f44336; color:white; text-align:center; border-radius:5px; padding:16px; position:fixed; z-index:999; left:50%; top:20px; font-size:1em; box-shadow:0 4px 8px rgba(0,0,0,0.2);}
+#toast.show {visibility:visible; animation:fadein 0.5s, fadeout 0.5s 2.5s;}
+@keyframes fadein {from {top:0; opacity:0;} to {top:20px; opacity:1;}}
+@keyframes fadeout {from {top:20px; opacity:1;} to {top:0; opacity:0;}}
+.modal {display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; overflow:auto; background:rgba(0,0,0,0.4);}
+.modal-content {background:#fff; margin:15% auto; padding:20px; border-radius:10px; max-width:90%; text-align:center; box-shadow:0 4px 20px rgba(0,0,0,0.3);}
+.modal-buttons {margin-top:20px; display:flex; justify-content:center; gap:20px; flex-wrap:wrap;}
+.settings-button {position:fixed; bottom:20px; right:20px; font-size:2em; cursor:pointer; z-index:500;}
+.settings-panel {display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:white; z-index:1000; padding:20px; overflow:auto; box-sizing:border-box;}
+body.dark .settings-panel {background:#121212; color:#e0e0e0;}
+.settings-panel h2 {margin-top:0; color:#4CAF50; font-size:1.2em;}
+.settings-panel label {display:block; margin-top:15px; margin-bottom:5px;}
+@media (max-width:480px){
+  header {font-size:1.2em; padding:10px;}
+  .add-button {font-size:1em;}
+  button {padding:8px 10px; font-size:0.9em;}
+  .note h4 {font-size:0.95em;}
+  .note-content {font-size:0.85em;}
+}
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay">
+  <div id="loadingText">Loading...</div>
+  <div id="progressContainer">
+    <div id="progressBar">0%</div>
+  </div>
+  <div id="madeBy">Made By BerksAPK ⚡</div>
+</div>
+
+<div id="mainContent">
+<header>Note - Ad-free § Free Fast <span id="userVerify"></span></header>
+
+<div class="container">
+  <button class="add-button" onclick="toggleAddForm()">+ Add New Note</button>
+  <div id="addForm" style="display:none;">
+    <input type="text" id="noteTitle" placeholder="Note Title">
+    <textarea id="noteContent" rows="4" placeholder="Note Content"></textarea>
+    <input type="password" id="notePassword" placeholder="Note Password (Optional)">
+    <button onclick="addNote()">Save Note</button>
+  </div>
+  <h3>Your Notes</h3>
+  <div id="notesList"></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="deleteModal" class="modal">
+  <div class="modal-content">
+    <p>Are you sure you want to delete?</p>
+    <div class="modal-buttons">
+      <button id="confirmYes">Yes</button>
+      <button id="confirmNo">No</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="settings-button" onclick="toggleSettings()">⚙️</div>
+<div class="settings-panel" id="settingsPanel">
+  <h2>Profile : <span id="settingsUsername"></span> <img id="settingsVerify" style="width:20px; vertical-align:middle; display:none;" /></h2>
+  
+  <label>Promo Code:</label>
+  <input type="text" id="promoInput" placeholder="Enter promo code">
+  <button onclick="checkPromo()">Apply</button>
+  
+  <label>Dark Mode:</label>
+  <button onclick="toggleDarkMode()">Toggle Dark Mode</button>
+  
+  <label>Change Username:</label>
+  <input type="text" id="changeUsernameInput" placeholder="New username">
+  <button onclick="changeUsername()">Update Username</button>
+  
+  <label>Clear All Notes:</label>
+  <button onclick="clearAllNotes()">Clear Notes</button>
+  
+  <button style="margin-top:30px;" onclick="closeSettings()">Close</button>
+</div>
+
+<script>
+/* ====== Loading overlay ====== */
+let progress = 0;
+function updateProgress() {
+  progress++;
+  const bar = document.getElementById('progressBar');
+  bar.style.width = progress + '%';
+  bar.textContent = progress + '%';
+  if (progress < 100) { setTimeout(updateProgress, 60); }
+  else { document.getElementById('loadingOverlay').style.display='none'; document.getElementById('mainContent').style.display='block'; checkUsername(); }
+}
+setTimeout(updateProgress,60);
+
+/* ====== Notes App ====== */
+let notes = JSON.parse(localStorage.getItem('notes')) || [];
+let deleteIndex = null;
+let isVerified = localStorage.getItem('isVerified')==='true';
+let username = localStorage.getItem('username')||'';
+let darkMode = localStorage.getItem('darkMode')==='true';
+if(darkMode) document.body.classList.add('dark');
+
+function checkUsername(){
+  if(!username){ username = prompt("Enter your name:"); if(username) localStorage.setItem('username',username); }
+  updateVerifyDisplay();
+}
+
+function updateVerifyDisplay(){
+  const userVerify = document.getElementById('userVerify');
+  const settingsVerify = document.getElementById('settingsVerify');
+  const settingsUsername = document.getElementById('settingsUsername');
+  if(isVerified){ const iconLink="https://i.postimg.cc/50X2DgmN/verify-5258506.png"; userVerify.innerHTML='<img src="'+iconLink+'" style="width:20px; vertical-align:middle;" />'; settingsVerify.src=iconLink; settingsVerify.style.display="inline-block";}
+  else{userVerify.innerHTML=''; settingsVerify.style.display="none";}
+  settingsUsername.textContent=username;
+}
+
+function toggleAddForm(){ document.getElementById('addForm').style.display = document.getElementById('addForm').style.display==='none'?'block':'none'; }
+function showToast(msg){ const toast=document.getElementById('toast'); toast.textContent=msg; toast.className='show'; setTimeout(()=>{toast.className=toast.className.replace('show','');},3000);}
+function saveNotes(){ localStorage.setItem('notes',JSON.stringify(notes)); displayNotes(); }
+
+function addNote(){
+  if(!isVerified && notes.length>=20){showToast('Verify to create more than 20 notes!'); return;}
+  const t=document.getElementById('noteTitle').value.trim();
+  const c=document.getElementById('noteContent').value.trim();
+  const p=document.getElementById('notePassword').value;
+  if(!t||!c){showToast('Title and content required!'); return;}
+  notes.push({title:t,content:c,password:p}); saveNotes();
+  document.getElementById('noteTitle').value=''; document.getElementById('noteContent').value=''; document.getElementById('notePassword').value='';
+  toggleAddForm();
+}
+
+function displayNotes(){
+  const container=document.getElementById('notesList'); container.innerHTML='';
+  notes.forEach((note,index)=>{
+    const noteDiv=document.createElement('div'); noteDiv.className='note';
+    const titleElem=document.createElement('h4'); titleElem.textContent=note.title; noteDiv.appendChild(titleElem);
+    const contentDiv=document.createElement('div'); contentDiv.className='note-content'; contentDiv.textContent=note.content; noteDiv.appendChild(contentDiv);
+    if(note.password){
+      const passDiv=document.createElement('div'); passDiv.className='password-input';
+      const passInput=document.createElement('input'); passInput.type='password'; passInput.placeholder='Enter password';
+      const passBtn=document.createElement('button'); passBtn.textContent='Show';
+      passBtn.addEventListener('click',e=>{
+        e.stopPropagation();
+        if(passInput.value===note.password){ contentDiv.style.display='block'; passDiv.style.display='none'; addActionButtons(contentDiv,index,passDiv); }
+        else showToast('Wrong password!');
+      });
+      passDiv.appendChild(passInput); passDiv.appendChild(passBtn); noteDiv.appendChild(passDiv);
+    } else {
+      noteDiv.addEventListener('click',()=>{ if(contentDiv.style.display==='block'){contentDiv.style.display='none';} else{contentDiv.style.display='block'; addActionButtons(contentDiv,index);}});
+    }
+    container.appendChild(noteDiv);
+  });
+}
+
+function addActionButtons(contentDiv,index,passDiv=null){
+  if(contentDiv.querySelector('.note-actions')) return;
+  const actionDiv=document.createElement('div'); actionDiv.className='note-actions';
+  const closeBtn=document.createElement('button'); closeBtn.textContent='X'; closeBtn.className='close';
+  closeBtn.onclick=e=>{ e.stopPropagation(); contentDiv.style.display='none'; if(passDiv) passDiv.style.display='flex'; const btns=contentDiv.querySelector('.note-actions'); if(btns) btns.remove();}
+  const deleteBtn=document.createElement('button'); deleteBtn.textContent='🗑️';
+  deleteBtn.onclick=e=>{ e.stopPropagation(); deleteIndex=index; document.getElementById('deleteModal').style.display='block'; }
+  actionDiv.appendChild(closeBtn); actionDiv.appendChild(deleteBtn); contentDiv.appendChild(actionDiv);
+}
+
+document.getElementById('confirmYes').onclick=()=>{ if(deleteIndex!==null){notes.splice(deleteIndex,1); saveNotes(); deleteIndex=null; document.getElementById('deleteModal').style.display='none';}};
+document.getElementById('confirmNo').onclick=()=>{ deleteIndex=null; document.getElementById('deleteModal').style.display='none'; };
+
+// Settings
+function toggleSettings(){ const panel=document.getElementById('settingsPanel'); panel.style.display = panel.style.display==='none'?'block':'none'; }
+function closeSettings(){ document.getElementById('settingsPanel').style.display='none'; }
+
+function checkPromo(){ const code=document.getElementById('promoInput').value.trim();
+if(code==='BerksTeamVerify'){ isVerified=true; localStorage.setItem('isVerified','true'); updateVerifyDisplay(); showToast('You are now Verified! ✅'); }
+else showToast('Invalid promo code!'); }
+
+function toggleDarkMode(){ document.body.classList.toggle('dark'); darkMode=document.body.classList.contains('dark'); localStorage.setItem('darkMode',darkMode);}
+function changeUsername(){ const newName=document.getElementById('changeUsernameInput').value.trim(); if(!newName){showToast('Enter a valid username'); return;} username=newName; localStorage.setItem('username',username); updateVerifyDisplay(); showToast('Username updated!');}
+function clearAllNotes(){ if(confirm('Are you sure you want to delete ALL notes?')){notes=[]; saveNotes(); showToast('All notes cleared!');}}
+
+displayNotes();
+</script>
+
+</body>
+</html>
